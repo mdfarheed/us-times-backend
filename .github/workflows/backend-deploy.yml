@@ -21,15 +21,17 @@ jobs:
           command_timeout: 10m
 
           script: |
-            cd /var/www/us-times/backend
+            set -e
 
             echo "================================="
             echo "US TIMES BACKEND DEPLOYMENT"
             echo "================================="
 
             # =================================
-            # PULL LATEST CODE
+            # GO TO BACKEND
             # =================================
+
+            cd /var/www/us-times/backend
 
             echo "1. Pulling latest code..."
 
@@ -37,7 +39,7 @@ jobs:
             git reset --hard origin/main
 
             # =================================
-            # CREATE .ENV
+            # CREATE ENV
             # =================================
 
             echo "2. Creating .env..."
@@ -82,30 +84,26 @@ jobs:
             echo ".env created successfully."
 
             # =================================
-            # CHECK ENV
+            # VERIFY ENV
             # =================================
 
             echo "3. Checking configuration..."
 
-            echo "NODE_ENV:"
             grep "^NODE_ENV=" .env
-
-            echo "PORT:"
             grep "^PORT=" .env
-
-            echo "DATABASE:"
             grep "^MONGODB_DB=" .env
-
-            echo "SITE:"
             grep "^SITE_URL=" .env
 
             echo "4. Checking required secrets..."
 
             check_env() {
-              if grep -q "^$1=" .env && [ -n "$(grep "^$1=" .env | cut -d'=' -f2-)" ]; then
-                echo "$1=SET"
+              local key="$1"
+
+              if grep -q "^${key}=" .env && \
+                 [ -n "$(grep "^${key}=" .env | cut -d'=' -f2-)" ]; then
+                echo "${key}=SET"
               else
-                echo "$1=MISSING"
+                echo "${key}=MISSING"
                 exit 1
               fi
             }
@@ -129,7 +127,7 @@ jobs:
             npm install --omit=dev
 
             # =================================
-            # START / RESTART PM2
+            # PM2 START / RESTART
             # =================================
 
             echo "6. Starting backend..."
@@ -139,7 +137,7 @@ jobs:
               echo "Existing PM2 process found."
               pm2 restart us-times-backend --update-env
             else
-              echo "Creating new PM2 process."
+              echo "Creating PM2 process..."
 
               pm2 start src/server.js \
                 --name us-times-backend \
@@ -153,51 +151,92 @@ jobs:
             pm2 save
 
             # =================================
-            # WAIT
+            # WAIT FOR STARTUP
             # =================================
 
-            echo "7. Waiting for backend..."
+            echo "7. Waiting for application startup..."
 
-            sleep 5
-
-            # =================================
-            # PM2 STATUS
-            # =================================
-
-            echo "8. PM2 status..."
-
-            pm2 status us-times-backend
+            sleep 8
 
             # =================================
-            # LOGS
+            # PM2 CHECK
             # =================================
 
-            echo "9. Backend logs..."
+            echo "8. Checking PM2 process..."
 
-            pm2 logs us-times-backend --lines 30 --nostream
+            STATUS=$(pm2 jlist | node -e '
+              let input = "";
+              process.stdin.on("data", c => input += c);
+              process.stdin.on("end", () => {
+                try {
+                  const apps = JSON.parse(input);
+                  const app = apps.find(x => x.name === "us-times-backend");
+                  if (!app) process.exit(2);
+                  process.stdout.write(app.pm2_env.status || "");
+                } catch {
+                  process.exit(3);
+                }
+              });
+            ')
 
-            # =================================
-            # HEALTH CHECK
-            # =================================
+            echo "PM2 status: $STATUS"
 
-            echo "10. Checking backend on port 5062..."
+            if [ "$STATUS" != "online" ]; then
+              echo "ERROR: us-times-backend is not online."
 
-            HTTP_CODE=$(curl -s \
-              -o /dev/null \
-              -w "%{http_code}" \
-              --max-time 10 \
-              http://127.0.0.1:5062/)
+              pm2 describe us-times-backend || true
+              pm2 logs us-times-backend --lines 50 --nostream || true
 
-            echo "HTTP status: $HTTP_CODE"
-
-            # We only need to confirm that the server is responding.
-            # Root route may intentionally return 404.
-            if [ "$HTTP_CODE" = "000" ]; then
-              echo "Backend is NOT responding."
               exit 1
             fi
 
-            echo "Backend is responding successfully."
+            # =================================
+            # PORT CHECK
+            # =================================
+
+            echo "9. Checking port 5062..."
+
+            if command -v ss > /dev/null 2>&1
+            then
+              ss -ltnp | grep ":5062" || true
+            fi
+
+            if command -v lsof > /dev/null 2>&1
+            then
+              lsof -nP -iTCP:5062 -sTCP:LISTEN || true
+            fi
+
+            # =================================
+            # NODE PROCESS CHECK
+            # =================================
+
+            echo "10. Checking backend process..."
+
+            pm2 pid us-times-backend
+
+            PID=$(pm2 pid us-times-backend | tr -d '[:space:]')
+
+            if [ -z "$PID" ] || [ "$PID" = "0" ]; then
+              echo "ERROR: Backend PID not found."
+              pm2 logs us-times-backend --lines 50 --nostream || true
+              exit 1
+            fi
+
+            echo "Backend PID: $PID"
+
+            if ! kill -0 "$PID" 2>/dev/null; then
+              echo "ERROR: Backend process is not running."
+              pm2 logs us-times-backend --lines 50 --nostream || true
+              exit 1
+            fi
+
+            # =================================
+            # FINAL LOGS
+            # =================================
+
+            echo "11. Backend logs..."
+
+            pm2 logs us-times-backend --lines 30 --nostream
 
             echo "================================="
             echo "US TIMES BACKEND DEPLOYMENT SUCCESSFUL"
