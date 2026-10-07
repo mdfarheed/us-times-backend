@@ -1,0 +1,112 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy US Times Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy backend to Contabo
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          password: ${{ secrets.PASSWORD }}
+          port: 22
+          script_stop: true
+
+          script: |
+            set -e
+
+            echo "======================================"
+            echo "US TIMES BACKEND DEPLOYMENT"
+            echo "======================================"
+
+            cd /var/www/us-times/backend
+
+            echo "Pulling latest code..."
+
+            git fetch origin
+            git reset --hard origin/main
+
+            echo "Creating production .env..."
+
+            cat > .env <<EOF
+            MONGODB_URI=${{ secrets.MONGODB_URI }}
+            MONGODB_DB=${{ secrets.MONGODB_DB }}
+
+            JWT_SECRET=${{ secrets.JWT_SECRET }}
+            JWT_EXPIRES_IN=${{ secrets.JWT_EXPIRES_IN }}
+
+            CLIENT_URL=${{ secrets.CLIENT_URL }}
+            CLIENT_INTERNAL_URL=${{ secrets.CLIENT_INTERNAL_URL }}
+            SITE_URL=${{ secrets.SITE_URL }}
+
+            NODE_ENV=${{ secrets.NODE_ENV }}
+            PORT=${{ secrets.PORT }}
+
+            REDIS_URL=${{ secrets.REDIS_URL }}
+
+            CLOUDINARY_CLOUD_NAME=${{ secrets.CLOUDINARY_CLOUD_NAME }}
+            CLOUDINARY_API_KEY=${{ secrets.CLOUDINARY_API_KEY }}
+            CLOUDINARY_API_SECRET=${{ secrets.CLOUDINARY_API_SECRET }}
+            CLOUDINARY_FOLDER=${{ secrets.CLOUDINARY_FOLDER }}
+
+            REVALIDATE_SECRET=${{ secrets.REVALIDATE_SECRET }}
+            INDEXNOW_KEY=${{ secrets.INDEXNOW_KEY }}
+
+            SMTP_HOST=${{ secrets.SMTP_HOST }}
+            SMTP_PORT=${{ secrets.SMTP_PORT }}
+            SMTP_USER=${{ secrets.SMTP_USER }}
+            SMTP_PASS=${{ secrets.SMTP_PASS }}
+            SMTP_FROM=${{ secrets.SMTP_FROM }}
+
+            ADMIN_NAME=${{ secrets.ADMIN_NAME }}
+            ADMIN_EMAIL=${{ secrets.ADMIN_EMAIL }}
+            ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
+            EOF
+
+            echo ".env created successfully."
+
+            echo "Installing production dependencies..."
+
+            npm install --omit=dev
+
+            echo "Checking PM2..."
+
+            if ! command -v pm2 >/dev/null 2>&1; then
+              echo "ERROR: PM2 is not installed on the server."
+              exit 1
+            fi
+
+            echo "Starting/restarting backend..."
+
+            if pm2 describe us-times-backend >/dev/null 2>&1; then
+
+              echo "Existing PM2 process found."
+              pm2 restart us-times-backend --update-env
+
+            else
+
+              echo "Creating new PM2 process."
+
+              pm2 start npm \
+                --name us-times-backend \
+                -- start
+
+            fi
+
+            pm2 save
+
+            echo "======================================"
+            echo "BACKEND DEPLOYMENT COMPLETED"
+            echo "======================================"
+
+            pm2 status us-times-backend
