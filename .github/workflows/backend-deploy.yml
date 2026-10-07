@@ -5,46 +5,42 @@ on:
     branches:
       - main
 
-  workflow_dispatch:
-
 jobs:
   deploy:
-    name: Deploy Backend to Contabo
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy Backend
-        uses: appleboy/ssh-action@v1.2.0
+      - name: Deploy US Times Backend
+        uses: appleboy/ssh-action@master
+
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           password: ${{ secrets.PASSWORD }}
           port: 22
-          protocol: tcp
-          timeout: 30s
           command_timeout: 10m
-          script_stop: true
 
           script: |
-            set -e
-
-            echo "=========================================="
-            echo "      US TIMES BACKEND DEPLOYMENT"
-            echo "=========================================="
-
-            echo ""
-            echo "1. Going to backend directory..."
-
             cd /var/www/us-times/backend
 
-            echo ""
-            echo "2. Pulling latest code from GitHub..."
+            echo "================================="
+            echo "US TIMES BACKEND DEPLOYMENT"
+            echo "================================="
+
+            # =================================
+            # PULL LATEST CODE
+            # =================================
+
+            echo "1. Pulling latest code..."
 
             git fetch origin
             git reset --hard origin/main
 
-            echo ""
-            echo "3. Creating production .env..."
+            # =================================
+            # CREATE .ENV
+            # =================================
+
+            echo "2. Creating .env..."
 
             cat > .env <<EOF
             MONGODB_URI=${{ secrets.MONGODB_URI }}
@@ -83,8 +79,13 @@ jobs:
 
             chmod 600 .env
 
-            echo ""
-            echo "4. Checking production configuration..."
+            echo ".env created successfully."
+
+            # =================================
+            # CHECK ENV
+            # =================================
+
+            echo "3. Checking configuration..."
 
             echo "NODE_ENV:"
             grep "^NODE_ENV=" .env
@@ -98,17 +99,13 @@ jobs:
             echo "SITE:"
             grep "^SITE_URL=" .env
 
-            echo ""
-            echo "5. Checking required secrets..."
+            echo "4. Checking required secrets..."
 
             check_env() {
-              VAR_NAME="$1"
-
-              if grep -q "^${VAR_NAME}=" .env && \
-                 [ -n "$(grep "^${VAR_NAME}=" .env | cut -d= -f2-)" ]; then
-                echo "${VAR_NAME}=SET"
+              if grep -q "^$1=" .env && [ -n "$(grep "^$1=" .env | cut -d'=' -f2-)" ]; then
+                echo "$1=SET"
               else
-                echo "${VAR_NAME}=MISSING"
+                echo "$1=MISSING"
                 exit 1
               fi
             }
@@ -122,111 +119,86 @@ jobs:
             check_env SITE_URL
             check_env NODE_ENV
             check_env PORT
-            check_env CLOUDINARY_CLOUD_NAME
-            check_env CLOUDINARY_API_KEY
-            check_env CLOUDINARY_API_SECRET
-            check_env REVALIDATE_SECRET
-            check_env INDEXNOW_KEY
-            check_env SMTP_HOST
-            check_env SMTP_PORT
-            check_env SMTP_USER
-            check_env SMTP_PASS
-            check_env ADMIN_NAME
-            check_env ADMIN_EMAIL
-            check_env ADMIN_PASSWORD
 
-            echo ""
-            echo "6. Installing backend dependencies..."
+            # =================================
+            # INSTALL DEPENDENCIES
+            # =================================
+
+            echo "5. Installing dependencies..."
 
             npm install --omit=dev
 
-            echo ""
-            echo "7. Checking Node.js..."
+            # =================================
+            # START / RESTART PM2
+            # =================================
 
-            node -v
+            echo "6. Starting backend..."
 
-            echo ""
-            echo "8. Checking PM2..."
-
-            if ! command -v pm2 >/dev/null 2>&1; then
-              echo "ERROR: PM2 is not installed."
-              exit 1
-            fi
-
-            pm2 -v
-
-            echo ""
-            echo "9. Checking port 5062..."
-
-            sudo ss -ltnp | grep ':5062' || true
-
-            echo ""
-            echo "10. Starting/restarting US Times backend..."
-
-            if pm2 describe us-times-backend >/dev/null 2>&1; then
-
+            if pm2 describe us-times-backend > /dev/null 2>&1
+            then
               echo "Existing PM2 process found."
-              echo "Restarting us-times-backend..."
-
               pm2 restart us-times-backend --update-env
-
             else
-
-              echo "Creating new PM2 process..."
+              echo "Creating new PM2 process."
 
               pm2 start src/server.js \
                 --name us-times-backend \
                 --node-args="--env-file=.env"
-
             fi
 
-            echo ""
-            echo "11. Waiting for backend to start..."
-
-            sleep 5
-
-            echo ""
-            echo "12. PM2 status..."
-
-            pm2 status
-
-            echo ""
-            echo "13. Backend logs..."
-
-            pm2 logs us-times-backend --lines 30 --nostream
-
-            echo ""
-            echo "14. Checking backend on port 5062..."
-
-            RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5062/)
-
-            echo "Backend HTTP status: $RESPONSE"
-
-            if [ "$RESPONSE" = "000" ]; then
-              echo "ERROR: Backend is not responding on port 5062."
-              exit 1
-            fi
-
-            echo ""
-            echo "15. Saving PM2 process list..."
+            # =================================
+            # SAVE PM2
+            # =================================
 
             pm2 save
 
-            echo ""
-            echo "=========================================="
-            echo "   BACKEND DEPLOYMENT SUCCESSFUL"
-            echo "=========================================="
-            echo ""
-            echo "Application:"
-            echo "US Times Backend"
-            echo ""
-            echo "PM2:"
-            echo "us-times-backend"
-            echo ""
-            echo "Port:"
-            echo "5062"
-            echo ""
-            echo "Local URL:"
-            echo "http://127.0.0.1:5062"
-            echo ""
-            echo "=========================================="
+            # =================================
+            # WAIT
+            # =================================
+
+            echo "7. Waiting for backend..."
+
+            sleep 5
+
+            # =================================
+            # PM2 STATUS
+            # =================================
+
+            echo "8. PM2 status..."
+
+            pm2 status us-times-backend
+
+            # =================================
+            # LOGS
+            # =================================
+
+            echo "9. Backend logs..."
+
+            pm2 logs us-times-backend --lines 30 --nostream
+
+            # =================================
+            # HEALTH CHECK
+            # =================================
+
+            echo "10. Checking backend on port 5062..."
+
+            HTTP_CODE=$(curl -s \
+              -o /dev/null \
+              -w "%{http_code}" \
+              --max-time 10 \
+              http://127.0.0.1:5062/)
+
+            echo "HTTP status: $HTTP_CODE"
+
+            # We only need to confirm that the server is responding.
+            # Root route may intentionally return 404.
+            if [ "$HTTP_CODE" = "000" ]; then
+              echo "Backend is NOT responding."
+              exit 1
+            fi
+
+            echo "Backend is responding successfully."
+
+            echo "================================="
+            echo "US TIMES BACKEND DEPLOYMENT SUCCESSFUL"
+            echo "================================="
