@@ -8,7 +8,7 @@ const pageSchema = new mongoose.Schema(
 const siteSettingSchema = new mongoose.Schema(
   {
     key: { type: String, default: 'site', unique: true },
-    siteName: { type: String, default: 'US Times' },
+    siteName: { type: String, default: 'The Biz Frontier' },
     tagline: { type: String, default: '' },
     logo: { url: String, publicId: String, alt: String },
     favicon: { url: String, publicId: String },

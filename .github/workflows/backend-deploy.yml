@@ -1,4 +1,4 @@
-name: Deploy US Times Backend
+name: Deploy The Biz Frontier Backend
 
 on:
   push:
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Deploy US Times Backend
+      - name: Deploy The Biz Frontier Backend
         uses: appleboy/ssh-action@master
 
         with:
@@ -24,23 +24,15 @@ jobs:
             set -e
 
             echo "================================="
-            echo "US TIMES BACKEND DEPLOYMENT"
+            echo "THE BIZ FRONTIER BACKEND DEPLOYMENT"
             echo "================================="
 
-            # =================================
-            # GO TO BACKEND
-            # =================================
-
-            cd /var/www/us-times/backend
+            cd /var/www/the-biz-frontier/backend
 
             echo "1. Pulling latest code..."
 
             git fetch origin
             git reset --hard origin/main
-
-            # =================================
-            # CREATE ENV
-            # =================================
 
             echo "2. Creating .env..."
 
@@ -83,10 +75,6 @@ jobs:
 
             echo ".env created successfully."
 
-            # =================================
-            # VERIFY ENV
-            # =================================
-
             echo "3. Checking configuration..."
 
             grep "^NODE_ENV=" .env
@@ -118,17 +106,9 @@ jobs:
             check_env NODE_ENV
             check_env PORT
 
-            # =================================
-            # INSTALL DEPENDENCIES
-            # =================================
-
             echo "5. Installing dependencies..."
 
             npm install --omit=dev
-
-            # =================================
-            # PM2 START / RESTART
-            # =================================
 
             echo "6. Starting backend..."
 
@@ -144,23 +124,11 @@ jobs:
                 --node-args="--env-file=.env"
             fi
 
-            # =================================
-            # SAVE PM2
-            # =================================
-
             pm2 save
-
-            # =================================
-            # WAIT FOR STARTUP
-            # =================================
 
             echo "7. Waiting for application startup..."
 
             sleep 8
-
-            # =================================
-            # PM2 CHECK
-            # =================================
 
             echo "8. Checking PM2 process..."
 
@@ -182,17 +150,11 @@ jobs:
             echo "PM2 status: $STATUS"
 
             if [ "$STATUS" != "online" ]; then
-              echo "ERROR: us-times-backend is not online."
-
+              echo "ERROR: Backend is not online."
               pm2 describe us-times-backend || true
               pm2 logs us-times-backend --lines 50 --nostream || true
-
               exit 1
             fi
-
-            # =================================
-            # PORT CHECK
-            # =================================
 
             echo "9. Checking port 5062..."
 
@@ -206,13 +168,7 @@ jobs:
               lsof -nP -iTCP:5062 -sTCP:LISTEN || true
             fi
 
-            # =================================
-            # NODE PROCESS CHECK
-            # =================================
-
-            echo "10. Checking backend process..."
-
-            pm2 pid us-times-backend
+            echo "10. Checking backend PID..."
 
             PID=$(pm2 pid us-times-backend | tr -d '[:space:]')
 
@@ -222,22 +178,18 @@ jobs:
               exit 1
             fi
 
-            echo "Backend PID: $PID"
-
             if ! kill -0 "$PID" 2>/dev/null; then
               echo "ERROR: Backend process is not running."
               pm2 logs us-times-backend --lines 50 --nostream || true
               exit 1
             fi
 
-            # =================================
-            # FINAL LOGS
-            # =================================
+            echo "Backend PID: $PID"
 
             echo "11. Backend logs..."
 
             pm2 logs us-times-backend --lines 30 --nostream
 
             echo "================================="
-            echo "US TIMES BACKEND DEPLOYMENT SUCCESSFUL"
+            echo "THE BIZ FRONTIER BACKEND DEPLOYMENT SUCCESSFUL"
             echo "================================="

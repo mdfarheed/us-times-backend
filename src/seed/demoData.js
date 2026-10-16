@@ -78,7 +78,7 @@ function body(p, catName, catPath) {
 <div data-type="key-takeaways"><p><strong>Key takeaways</strong></p><ul><li><p>The move is the most significant development in ${catName.toLowerCase()} coverage this year.</p></li><li><p>Supporters argue it will deliver measurable results within 12 months.</p></li><li><p>Critics warn that implementation details remain unresolved.</p></li></ul></div>
 <h2>What happened</h2>
 <p>The announcement came after a series of closed-door meetings that stretched late into the evening. People briefed on the talks described a tense but productive atmosphere, with negotiators trading proposals until a framework emerged shortly before midnight.</p>
-<p>According to documents reviewed by US Times, the final agreement includes a phased timeline, new reporting requirements and an independent review mechanism designed to track progress. For more context, see our full <a href="/${catPath}">${catName} coverage</a>.</p>
+<p>According to documents reviewed by The Biz Frontier, the final agreement includes a phased timeline, new reporting requirements and an independent review mechanism designed to track progress. For more context, see our full <a href="/${catPath}">${catName} coverage</a>.</p>
 <blockquote><p>"We did not get everything we wanted, but we got something that will work. That is what matters to the people we represent."</p></blockquote>
 <h2>Why it matters</h2>
 <p>The stakes extend well beyond the immediate news cycle. Economists, researchers and community leaders have spent years arguing that ${topic.toLowerCase()} deserves sustained attention, and many see this as a test of whether institutions can still deliver on complex, long-horizon problems.</p>
@@ -89,7 +89,7 @@ function body(p, catName, catPath) {
 <p>Attention now turns to implementation. Several deadlines fall within the next 90 days, and observers will be watching closely to see whether early milestones are met. Opponents have signaled they will continue to press for changes, setting up further debate in the weeks ahead.</p>
 <p>"The hard part starts now," said a policy analyst who has followed the issue for more than a decade. "Announcements are easy. Execution is where these things succeed or fail."</p>
 ${faq}
-<p><em>US Times correspondents contributed reporting. This story is developing and will be updated.</em></p>`;
+<p><em>The Biz Frontier correspondents contributed reporting. This story is developing and will be updated.</em></p>`;
 }
 
 async function insertTree(nodes, parent = null, created = {}) {
@@ -97,9 +97,9 @@ async function insertTree(nodes, parent = null, created = {}) {
     const slug = n.slug || slugify(n.name);
     const path = parent ? `${parent.path}/${slug}` : slug;
     const doc = await Category.create({
-      name: n.name, slug, path, order: i, color: n.color || parent?.color || '', description: n.description || `The latest ${n.name} news, analysis and features from US Times.`,
+      name: n.name, slug, path, order: i, color: n.color || parent?.color || '', description: n.description || `The latest ${n.name} news, analysis and features from The Biz Frontier.`,
       parent: parent?._id || null, ancestors: parent ? [...parent.ancestors, parent._id] : [], level: parent ? parent.level + 1 : 0,
-      seo: { metaTitle: `${n.name} News & Analysis`, metaDescription: n.description || `The latest ${n.name} news, analysis and features from US Times.` },
+      seo: { metaTitle: `${n.name} News & Analysis`, metaDescription: n.description || `The latest ${n.name} news, analysis and features from The Biz Frontier.` },
     });
     created[path] = doc;
     if (n.children) await insertTree(n.children, doc, created);
@@ -112,14 +112,14 @@ async function seedDemoIfEmpty() {
   console.log('[seed] seeding demo data…');
   await SiteSetting.findOneAndUpdate({ key: 'site' }, {
     $set: {
-      siteName: 'US Times', tagline: 'Independent journalism for a connected nation',
-      defaultMetaDescription: 'US Times delivers breaking news, in-depth analysis and original reporting on politics, business, technology, science, sports and culture.',
-      titleTemplate: '%title% | %sitename%', defaultOgImage: { url: IMG.press, alt: 'US Times' },
+      siteName: 'The Biz Frontier', tagline: 'Independent journalism for a connected nation',
+      defaultMetaDescription: 'The Biz Frontier delivers breaking news, in-depth analysis and original reporting on politics, business, technology, science, sports and culture.',
+      titleTemplate: '%title% | %sitename%', defaultOgImage: { url: IMG.press, alt: 'The Biz Frontier' },
       social: { twitter: '@ustimes', facebook: 'https://facebook.com/ustimes', instagram: 'https://instagram.com/ustimes', linkedin: 'https://linkedin.com/company/ustimes', youtube: 'https://youtube.com/@ustimes' },
-      organization: { name: 'US Times', legalName: 'US Times Media Group, Inc.', foundingDate: '2026', sameAs: ['https://twitter.com/ustimes', 'https://facebook.com/ustimes'] },
+      organization: { name: 'The Biz Frontier', legalName: 'The Biz Frontier Media Group, Inc.', foundingDate: '2026', sameAs: ['https://twitter.com/ustimes', 'https://facebook.com/ustimes'] },
       pages: [
-        { title: 'About Us', slug: 'about', metaDescription: 'Learn about US Times, our mission and our newsroom standards.', content: '<h2>Our mission</h2><p>US Times is an independent digital newsroom dedicated to accurate, fair and fast journalism. We cover the stories that shape American life and the world beyond.</p><h2>Our standards</h2><p>Every story is reported, edited and fact-checked by professional journalists. We correct errors promptly and transparently.</p>', isPublished: true },
-        { title: 'Contact', slug: 'contact', metaDescription: 'How to reach the US Times newsroom.', content: '<h2>Reach the newsroom</h2><p>News tips: tips@ustimes.example</p><p>Corrections: corrections@ustimes.example</p><p>Advertising: ads@ustimes.example</p>', isPublished: true },
+        { title: 'About Us', slug: 'about', metaDescription: 'Learn about The Biz Frontier, our mission and our newsroom standards.', content: '<h2>Our mission</h2><p>The Biz Frontier is an independent digital newsroom dedicated to accurate, fair and fast journalism. We cover the stories that shape American life and the world beyond.</p><h2>Our standards</h2><p>Every story is reported, edited and fact-checked by professional journalists. We correct errors promptly and transparently.</p>', isPublished: true },
+        { title: 'Contact', slug: 'contact', metaDescription: 'How to reach the The Biz Frontier newsroom.', content: '<h2>Reach the newsroom</h2><p>News tips: tips@ustimes.example</p><p>Corrections: corrections@ustimes.example</p><p>Advertising: ads@ustimes.example</p>', isPublished: true },
       ],
     },
   }, { upsert: true });
