@@ -115,11 +115,11 @@ async function seedDemoIfEmpty() {
       siteName: 'The Biz Frontier', tagline: 'Independent journalism for a connected nation',
       defaultMetaDescription: 'The Biz Frontier delivers breaking news, in-depth analysis and original reporting on politics, business, technology, science, sports and culture.',
       titleTemplate: '%title% | %sitename%', defaultOgImage: { url: IMG.press, alt: 'The Biz Frontier' },
-      social: { twitter: '@ustimes', facebook: 'https://facebook.com/ustimes', instagram: 'https://instagram.com/ustimes', linkedin: 'https://linkedin.com/company/ustimes', youtube: 'https://youtube.com/@ustimes' },
-      organization: { name: 'The Biz Frontier', legalName: 'The Biz Frontier Media Group, Inc.', foundingDate: '2026', sameAs: ['https://twitter.com/ustimes', 'https://facebook.com/ustimes'] },
+      social: { twitter: '@thebizfrontier', facebook: 'https://facebook.com/thebizfrontier', instagram: 'https://instagram.com/thebizfrontier', linkedin: 'https://linkedin.com/company/thebizfrontier', youtube: 'https://youtube.com/@thebizfrontier' },
+      organization: { name: 'The Biz Frontier', legalName: 'The Biz Frontier Media Group, Inc.', foundingDate: '2026', sameAs: ['https://twitter.com/thebizfrontier', 'https://facebook.com/thebizfrontier'] },
       pages: [
         { title: 'About Us', slug: 'about', metaDescription: 'Learn about The Biz Frontier, our mission and our newsroom standards.', content: '<h2>Our mission</h2><p>The Biz Frontier is an independent digital newsroom dedicated to accurate, fair and fast journalism. We cover the stories that shape American life and the world beyond.</p><h2>Our standards</h2><p>Every story is reported, edited and fact-checked by professional journalists. We correct errors promptly and transparently.</p>', isPublished: true },
-        { title: 'Contact', slug: 'contact', metaDescription: 'How to reach the The Biz Frontier newsroom.', content: '<h2>Reach the newsroom</h2><p>News tips: tips@ustimes.example</p><p>Corrections: corrections@ustimes.example</p><p>Advertising: ads@ustimes.example</p>', isPublished: true },
+        { title: 'Contact', slug: 'contact', metaDescription: 'How to reach the The Biz Frontier newsroom.', content: '<h2>Reach the newsroom</h2><p>News tips: tips@thebizfrontier.example</p><p>Corrections: corrections@thebizfrontier.example</p><p>Advertising: ads@thebizfrontier.example</p>', isPublished: true },
       ],
     },
   }, { upsert: true });

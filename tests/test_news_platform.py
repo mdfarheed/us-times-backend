@@ -1,4 +1,4 @@
-"""Comprehensive backend tests for US Times news platform."""
+"""Comprehensive backend tests for The Biz Frontier news platform."""
 import os
 import time
 import uuid
